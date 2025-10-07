@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Go Shop Black — Supabase + Next.js Test
 
-## Getting Started
+A small, production-safe Next.js (App Router) app using Supabase Auth, Row-Level Security (RLS), and Realtime.
 
-First, run the development server:
+Features
 
-```bash
+- Email/password + Google sign-in (with email confirmation flow + resend)
+- Public marketplace listing (read-only)
+- Add / manage own businesses (owner-scoped writes via RLS)
+- Realtime inserts: new listings appear live without refresh
+- Deployed on Vercel; uses only the anon key in the browser
+
+Tech Stack
+
+- Next.js App Router (React Server Components)
+- Supabase (Auth, Postgres, Realtime, RLS)
+- shadcn/ui + Tailwind CSS
+- TypeScript, zod + react-hook-form
+- lucide-react icons, sonner toasts
+
+======================================================
+
+Local Setup
+
+# 1) Install
+
+npm i
+
+# 2) Add env (create .env.local)
+
+NEXT_PUBLIC_SUPABASE_URL=your-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+# 3) Dev
+
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+======================================================
+Auth Configuration
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Supabase Dashboard → Authentication
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Email: enabled email and turned Confirm email ON.
+Google: Authorized Redirect URLs:
+https://test-task-six-rose.vercel.app//auth/callback
 
-## Learn More
+URL Configuration: Site URL = https://test-task-six-rose.vercel.app
 
-To learn more about Next.js, take a look at the following resources:
+Email/password & Google via Supabase. First-party cookies (Auth Helpers) keep sessions SSR-friendly. Email confirmation flow directs users to /auth/verify-email and then back via /auth/callback which exchanges the auth code and signs them in.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+======================================================
+App wiring
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Server/client clients via @supabase/auth-helpers-nextjs:
 
-## Deploy on Vercel
+lib/supabase/server.ts: createServerComponentClient({ cookies })
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+lib/supabase/client.ts: createClientComponentClient()
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+OAuth & email confirmations complete at /auth/callback (route handler exchanges code → session).
+
+Sign-up sets emailRedirectTo to /auth/callback?next=....
+
+“Verify email” page includes Resend confirmation.
+
+======================================================
+Realtime Configuration
+
+Enable Realtime on table public.businesses for INSERT events.
+
+supabase
+.channel("businesses-inserts")
+.on("postgres*changes", { event: "INSERT", schema: "public", table: "businesses" },
+(payload) => { /* prepend new business + toast \_/ }
+)
+.subscribe();
+
+New listings appear instantly in all open tabs.
+
+Realtime channel listens for INSERT on public.businesses. On new rows, the client list prepends the item and shows a toast. The Server Component list on / also revalidates on navigation.
+
+=====================================================
+How RLS Are Used
+
+- SELECT is public for marketplace browsing (using (true)).
+- INSERT/UPDATE/DELETE require auth.uid() = owner.
+- rigger sets owner to auth.uid() before insert, so the client never needs to send owner.
+
+========================================================
+Production Improvements
+
+- Edge Functions or middleware to rate limit inserts and protect from spam/bots.
+- Currenlty using Client validation via zod + react-hook-form. For production, will add server-side validation (e.g., Route Handlers / Edge Functions) to enforce consistent schemas.
+- Current home page fetches 60 items. For production, will use server pagination + infinite scroll when the dataset grows.
+- Updates/Deletes Realtime: Currently only INSERT is wired for real-time. For production, will add UPDATE/DELETE listeners for full live sync in manage views.
+- Observability: For production, will add basic logging/monitoring for auth errors and DB errors (e.g., Sentry)

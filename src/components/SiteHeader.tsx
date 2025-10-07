@@ -30,7 +30,7 @@ export default async function SiteHeader() {
                 title="Add your business"
                 aria-label="Add your business"
               >
-                <Button size="sm" className="rounded-xl">
+                <Button size="sm" className="rounded-xl cursor-pointer">
                   <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                   Add business
                 </Button>
@@ -41,7 +41,7 @@ export default async function SiteHeader() {
                 title="Add your business"
                 aria-label="Add your business"
               >
-                <Button size="sm" className="rounded-xl">
+                <Button size="sm" className="rounded-xl cursor-pointer">
                   <PencilIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                   Manage business
                 </Button>

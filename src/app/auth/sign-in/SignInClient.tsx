@@ -100,7 +100,7 @@ export default function SignInClient() {
             />
           </div>
           <Button
-            className="w-full"
+            className="w-full cursor-pointer"
             onClick={onEmailPassword}
             disabled={disabled}
             aria-busy={loadingEmail}
@@ -113,7 +113,7 @@ export default function SignInClient() {
           <div className="text-center text-sm text-muted-foreground">or</div>
           <Button
             variant="outline"
-            className="w-full"
+            className="w-full cursor-pointer"
             onClick={onGoogle}
             disabled={disabled}
             aria-busy={loadingGoogle}
@@ -127,7 +127,7 @@ export default function SignInClient() {
         <CardFooter className="text-sm">
           Don&apos;t have an account?&nbsp;
           <a
-            className="underline"
+            className="underline cursor-pointer text-primary"
             href={`/auth/sign-up?next=${encodeURIComponent(next)}`}
           >
             Register
